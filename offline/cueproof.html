@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EmFJT3lojV1hIeZfUJouoXU+/SlnVB27hbV4+wwSCgg='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>CueProof · 字幕检查</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23005c47' width='32' height='32' rx='7'/%3E%3Cpath d='M10 7H6v18h4m12-18h4v18h-4M10 16l4 4 8-9' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+  <style>:root {
+  color-scheme: light;
+  --paper: #f8f6ef;
+  --white: #fffefa;
+  --ink: #192e28;
+  --muted: #61706a;
+  --green: #00634c;
+  --line: #d7d9ce;
+  --subtle: #e7e8df;
+  --error: #ac382d;
+  --warning: #915805;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+  --lh: 25px;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+[hidden], .symbols { display: none !important; }
+body, h1, h2, p, ol { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { color: #727c75; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid #619e8b; outline-offset: 3px; }
+svg { width: 18px; height: 18px; flex: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.art { width: auto; height: auto; stroke-width: 1.25; }
+.wrap { width: min(1232px, 91%); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); }
+.masthead, .brand, .private, .languages, .intro, .tools, .action, .panel-head, .quiet, .editor-foot, .duration, .duration > span,
+.totals > div, .totals > div > span, .issue-head, .severity, .status, kbd { display: flex; align-items: center; }
+.masthead { height: 76px; gap: 26px; }
+.brand { gap: 10px; font: bold 31px/1 var(--serif); letter-spacing: -.055em; margin-right: auto; }
+.brand svg { color: var(--green); width: 37px; height: 37px; }
+.private { color: var(--muted); font-size: 13px; gap: 6px; }
+.private svg { width: 15px; color: var(--green); }
+.languages { padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #efefe7; }
+.languages button { min-width: 44px; padding: 3px 7px; font-size: 13px; line-height: 21px; font-weight: 600; color: var(--muted); border-radius: 5px; }
+.languages button[aria-pressed="true"] { color: var(--green); background: var(--white); box-shadow: 0 1px 3px #172c201e; }
+.intro { justify-content: space-between; gap: 24px; margin: 35px 0 27px; }
+h1 { font: 700 clamp(34px, 3.2vw, 45px)/1.28 var(--serif); letter-spacing: -.04em; }
+h1::after { content: ""; display: inline-block; width: .14em; height: .14em; background: var(--green); margin-left: .12em; border-radius: 50%; }
+.intro p { margin-top: 8px; color: #4e5e56; }
+.tools { gap: 10px; flex: none; }
+.action { border: 1px solid #bfc8bc; padding: 0 18px; height: 44px; justify-content: center; gap: 8px; font-weight: 600; border-radius: 8px; white-space: nowrap; font-size: 14px; }
+.action.open, .action.primary { background: var(--green); border-color: var(--green); color: #fff; }
+.action.open:hover, .action.primary:enabled:hover { background: #004d3b; }
+.action:not(.open, .primary):hover { border-color: var(--green); background: #edf2e9; }
+.action.primary:disabled { background: #e6ede6; border-color: #e6ede6; color: #62756c; }
+.workspace { display: grid; grid-template-columns: minmax(0,1.16fr) minmax(0,1fr); gap: 22px; }
+.panel { min-width: 0; height: clamp(466px, calc(100vh - 290px), 780px); border-radius: 13px; overflow: hidden; border: 1px solid #cfd4c8; background: var(--white); display: flex; flex-direction: column; box-shadow: 0 3px 5px #172c2005; }
+.panel-head { height: 60px; flex: none; padding: 0 21px; border-bottom: 1px solid var(--line); gap: 12px; }
+h2 { font-size: 17px; font-weight: 650; letter-spacing: -.025em; white-space: nowrap; }
+#filename { color: var(--muted); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; font-size: 13px; }
+.quiet { color: var(--green); font-size: 13px; font-weight: 600; gap: 5px; white-space: nowrap; height: 40px; justify-content: center; flex: none; }
+.quiet svg { width: 16px; }
+.quiet:hover:enabled { text-decoration: underline; text-underline-offset: 4px; }
+.panel-head .quiet { margin-left: auto; }
+.panel-head #clear { color: var(--muted); margin-left: 0; }
+#clear:hover:enabled { color: var(--error); }
+.editor, .report { flex: 1; min-height: 0; position: relative; }
+.editor { display: flex; overflow: hidden; }
+#numbers, textarea { line-height: var(--lh); font-size: 14px; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: pre; padding-block: 17px; }
+#numbers { color: #77857b; background: #fafaf4; min-width: 47px; border-right: 1px solid var(--subtle); text-align: right; font-size: 12px; padding-inline: 12px; user-select: none; }
+textarea { width: 100%; min-width: 0; resize: none; overflow: auto; padding-inline: 15px; border-radius: 0; outline: none; tab-size: 4; caret-color: var(--green); }
+textarea:focus { box-shadow: inset 0 0 0 2px #4e977f; }
+textarea::selection { background: #ffe4a6; color: var(--ink); }
+.editor:has(textarea:focus) .drop-hint, .editor.empty #numbers { display: none; }
+#target, .drop-hint, .blank { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+#target, .drop-hint { pointer-events: none; position: absolute; inset: 18px; border-radius: 9px; }
+.drop-hint { border: 1.5px dashed #bdcabb; background: #fcfcf6; padding: 12px; }
+.drop-hint svg { width: 78px; margin-bottom: 9px; }
+.drop-hint strong, .blank strong { font-size: 16px; font-weight: 600; }
+.drop-hint span { font: 13px/1.5 var(--mono); color: var(--muted); }
+#target { background: #e8f2e9; inset: 6px; color: var(--green); border: 2px dashed var(--green); }
+#target svg { width: 32px; height: 32px; }
+.editor-foot { min-height: 76px; gap: 12px; justify-content: space-between; border-top: 1px solid var(--line); padding: 14px 20px; }
+.duration, .duration > span { gap: 9px; font-size: 14px; font-weight: 500; }
+.duration > span { gap: 5px; white-space: nowrap; }
+.duration svg { color: var(--muted); width: 16px; }
+.seconds { height: 39px; padding: 0 9px; border: 1px solid #c5ccbf; border-radius: 7px; color: var(--muted); }
+.seconds input { min-width: 0; width: 75px; font-size: 14px; color: var(--ink); }
+.seconds:focus-within { box-shadow: 0 0 0 2px #76ac9c; }
+.seconds input:focus-visible { outline: none; }
+.seconds:has([aria-invalid=true]) { border-color: var(--error); }
+kbd { padding: 1px 4px; margin-left: 3px; gap: 2px; border: 1px solid #ffffff6b; border-radius: 4px; line-height: 1.5; font-size: 11px; font-family: inherit; font-weight: 500; }
+kbd svg { width: 13px; height: 13px; }
+:disabled kbd { border-color: #becdc2; }
+#format { font: 600 12px/1.6 var(--mono); color: var(--muted); }
+.totals { flex: none; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 18px 0; border-bottom: 1px solid var(--line); }
+.totals > div { flex-direction: column; align-items: flex-start; padding-inline: clamp(16px,2.1vw,36px); gap: 3px; }
+.totals > div + div { border-left: 1px solid var(--line); }
+.totals strong { font: 600 29px/1.16 var(--serif); letter-spacing: -.015em; max-width: 100%; overflow-wrap: anywhere; }
+.totals > div > span { gap: 4px; font-size: 13px; font-weight: 550; }
+.totals svg, .severity svg { width: 15px; height: 15px; }
+.error { color: var(--error); }
+.warning { color: var(--warning); }
+.report { overflow-y: auto; scrollbar-gutter: auto; }
+.blank { height: 100%; padding: 20px; }
+.timeline { width: 184px; max-width: 70%; margin-bottom: 13px; }
+.blank p { font-size: 14px; color: var(--muted); }
+.done { color: var(--green); background: #dfefe3; border-radius: 50%; padding: 12px; height: 51px; width: 51px; margin-bottom: 7px; }
+#issues { padding: 0; list-style: none; }
+#issues li { border-bottom: 1px solid var(--subtle); }
+.issue { display: block; text-align: left; width: 100%; padding: 16px 21px 17px; }
+.issue:focus-visible { outline-offset: -3px; }
+.issue:hover { background: #f4f6f0; }
+.issue[aria-current=true] { background: #eef5ed; box-shadow: inset 3px 0 var(--green); }
+.issue-head { gap: 10px; color: var(--muted); font-size: 13px; flex-wrap: wrap; row-gap: 5px; }
+.severity { gap: 4px; font-weight: 650; }
+.issue-head > svg { width: 15px; color: var(--green); margin-left: auto; }
+.issue code { display: block; color: var(--muted); font: 12px/1.4 var(--mono); margin-top: 6px; overflow-wrap: anywhere; }
+.message { display: block; margin-top: 6px; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+#more { margin: 7px auto; }
+.status { justify-content: space-between; min-height: 50px; align-items: flex-start; gap: 14px; padding: 13px 0 22px; color: var(--muted); font-size: 13px; }
+#location { white-space: nowrap; }
+@media(max-width:1050px) {
+  .wrap { width: 94%; }
+  .workspace { gap: 15px; }
+  .panel-head, .editor-foot { padding-inline: 15px; }
+  .duration svg, kbd { display: none; }
+  .action { padding-inline: 13px; }
+  .seconds input { width: 66px; }
+}
+@media(max-width:850px) {
+  .wrap { width: min(92%,680px); }
+  .masthead { height: 68px; gap: 14px; }
+  .brand { font-size: 28px; }
+  .brand svg { width: 34px; height: 34px; }
+  .intro { margin: 24px 0 18px; gap: 16px; flex-wrap: wrap; }
+  .workspace { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .panel { height: auto; }
+  #source { height: clamp(373px,55vh,500px); }
+  .panel-head { height: 53px; }
+  .report { flex: auto; max-height: 65vh; }
+  .blank { min-height: 188px; }
+  .editor-foot { min-height: 69px; padding-block: 12px; }
+  .seconds input, textarea { font-size: 16px; }
+  .duration svg, kbd { display: flex; }
+  .totals { padding-block: 13px; }
+  .totals strong { font-size: 26px; }
+  .totals > div { padding-inline: 18px; }
+  .status { flex-wrap: wrap; gap: 4px; }
+  #source, #results { scroll-margin-top: 10px; }
+}
+@media(max-width:580px) {
+  .masthead { flex-wrap: wrap; height: auto; padding: 15px 0 12px; row-gap: 7px; }
+  .private { order: 3; width: 100%; font-size: 12px; }
+  .intro { margin: 18px 0 15px; gap: 14px; }
+  .intro p { font-size: 14px; margin-top: 6px; }
+  .tools { width: 100%; }
+  .tools button { flex: 1; }
+  .action { font-size: 14px; }
+  .panel-head { gap: 8px; padding-inline: 13px; }
+  h2 { font-size: 16px; }
+  .editor-foot { gap: 9px; padding-inline: 12px; }
+  .action.primary { padding-inline: 12px; gap: 5px; }
+  .duration { gap: 6px; }
+  .duration > span { font-size: 13px; }
+  .duration svg, kbd { display: none; }
+  .seconds input { width: 61px; font-size: 16px; }
+  .seconds { padding-inline: 7px; }
+  .seconds input::placeholder { font-size: 13px; }
+  #numbers { min-width: 34px; padding-inline: 7px; }
+  textarea { padding-inline: 9px; }
+  #target, .drop-hint { inset: 12px; }
+  .drop-hint svg { width: 65px; }
+  .drop-hint strong, .blank strong { font-size: 15px; }
+  .totals > div { padding-inline: 12px; }
+  .totals > div > span { font-size: 12px; }
+  .issue { padding: 15px; }
+  .issue-head { gap: 7px; }
+  .message { font-size: 14px; }
+}
+@media(max-width:375px) {
+  .duration { flex-wrap: wrap; gap: 3px; }
+  .tools button { padding-inline: 6px; gap: 5px; }
+  .editor-foot { padding-block: 9px; }
+  .panel-head { gap: 6px; }
+  .quiet { font-size: 12px; }
+  .totals > div { padding-inline: 9px; }
+  .drop-hint strong { font-size: 14px; }
+}
+</style>
+  <script type="module">/**
+ * @typedef {{ durationMs?: number, minDurationMs?: number, maxDurationMs?: number,
+ *   maxCps?: number, maxLineWidth?: number, maxLines?: number }} LintOptions
+ * @typedef {{ index: number, line: number, startMs: number, endMs: number, text: string }} Cue
+ * @typedef {{ code: string, severity: 'warning'|'error', line: number,
+ *   cue: number|null, message: string, messageZh: string }} Issue
+ * @typedef {{ format: 'srt'|'vtt'|'unknown', cues: Cue[], issues: Issue[],
+ *   summary: { cues: number, errors: number, warnings: number } }} LintResult
+ */
+
+const warnings = new Set(['TOO_SHORT', 'TOO_LONG', 'READING_SPEED', 'LINE_WIDTH', 'LINE_COUNT']);
+const segmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('und', { granularity: 'grapheme' }) : null;
+
+// Match complete timestamps. A missing hours field is legal only in WebVTT.
+const srtStamp = /^(\d{2,}):([0-5]\d):([0-5]\d),(\d{3})$/;
+const vttStamp = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)\.(\d{3})$/;
+
+function milliseconds(token, vtt) {
+  const match = (vtt ? vttStamp : srtStamp).exec(token);
+  if (!match) return null;
+  const [, h = '0', m, s, ms] = match;
+  const value = +h * 3600000 + +m * 60000 + +s * 1000 + +ms;
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+function timing(line, vtt) {
+  const tokens = line.split(/[ \t]+/);
+  if (tokens.length < 3 || tokens[1] !== '-->') return null;
+  const startMs = milliseconds(tokens[0], vtt);
+  const endMs = milliseconds(tokens[2], vtt);
+  if (startMs === null || endMs === null) return null;
+  // Allow WebVTT settings and SRT position metadata without treating them as text.
+  const setting = vtt ? /^[a-zA-Z][\w-]*:[^\s>]+$/ : /^[XY][12]:\d+$/i;
+  for (let i = 3; i < tokens.length; i++) {
+    if (!setting.test(tokens[i])) return null;
+  }
+  return { startMs, endMs };
+}
+
+// A second timing-like line in the same block usually means a missing blank line.
+// Ordinary dialogue such as "10:30 tonight" should remain part of the payload.
+function resemblesTiming(line) {
+  return /^\d+:\d+[:.,]/.test(line) &&
+    (line.includes('->') || line.includes('→') || /^[\d:,.]+[ \t-]+\d+:/.test(line));
+}
+
+function timingCandidate(line) {
+  return line.includes('-->') || resemblesTiming(line) || /^\d+:\d+:\d+[,.]\d+/.test(line);
+}
+
+const entities = { amp: '&', lt: '<', gt: '>', nbsp: ' ', lrm: '', rlm: '', quot: '"', apos: "'" };
+
+function visibleText(raw) {
+  return raw
+    .replace(/<br[ \t]*\/?>/gi, '\n')
+    .replace(/<\/?(?:b|i|u|s|strike|strong|em|font|span|c|v|ruby|rt|lang)(?:[. \t][^<>\n]*)?>/gi, '')
+    .replace(/<(?:\d{2,}:)?\d\d:\d\d\.\d{3}>|\{\\[^{}\n]*\}/g, '')
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos|#\d{1,7}|#x[\da-fA-F]{1,6});/g, (all, key) => {
+      if (key[0] !== '#') return entities[key];
+      const cp = Number(key.slice(1).replace(/^x/, '0x'));
+      return cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : all;
+    })
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '');
+}
+
+// Approximate display columns, with East Asian ambiguous characters left narrow.
+const wide = /[\u1100-\u115F\u2329\u232A\u2E80-\u303E\u3040-\uA4CF\uA960-\uA97C\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE6F\uFF01-\uFF60\uFFE0-\uFFE6\u{16FE0}-\u{18DFF}\u{1B000}-\u{1B2FF}\u{20000}-\u{3FFFD}\uFE0F\u20E3\p{Emoji_Presentation}]/u;
+
+function measure(row) {
+  if (/^[\x20-\x7E]*$/.test(row)) return { count: row.length, width: row.length };
+  let count = 0;
+  let width = 0;
+  let windowSize = 2048;
+  // Segment bounded chunks: some older ICU versions copy the whole input per step.
+  // Keep the last cluster open across boundaries, even for an emoji ZWJ sequence.
+  for (let start = 0; start < row.length;) {
+    let end = Math.min(start + windowSize, row.length);
+    if (end < row.length && /[\uD800-\uDBFF]/.test(row[end - 1])) end--;
+    const chunk = row.slice(start, end);
+    const pieces = segmenter ? segmenter.segment(chunk) : chunk;
+    let next = end;
+    for (const piece of pieces) {
+      const cluster = typeof piece === 'string' ? piece : piece.segment;
+      if (segmenter && end < row.length && piece.index + cluster.length === chunk.length) {
+        // A single pathological cluster may span thousands of combining marks.
+        // Grow geometrically until at least one complete cluster fits.
+        if (piece.index === 0) windowSize *= 2;
+        next = start + piece.index;
+        break;
+      }
+      if (!/^\p{Default_Ignorable_Code_Point}+$/u.test(cluster)) {
+        count++;
+        width += wide.test(cluster) ? 2 : 1;
+      }
+      if (windowSize > 2048) {
+        windowSize = 2048;
+        next = start + cluster.length;
+        break;
+      }
+    }
+    start = next;
+  }
+  return { count, width };
+}
+
+/**
+ * Lint a complete SRT or WebVTT string. Times and duration thresholds use milliseconds.
+ * Cue numbers follow parsed file order. Lines and cue numbers are one-based.
+ * Text is the original payload with normalized line endings, never sanitized HTML.
+ * Reading speed counts visible grapheme clusters including interior spaces.
+ * Older runtimes without Intl.Segmenter fall back to Unicode code points.
+ *
+ * @param {string} text
+ * @param {LintOptions} [options]
+ * @returns {LintResult}
+ */
+export function lint(text, {
+  durationMs, minDurationMs = 700, maxDurationMs = 7000,
+  maxCps = 20, maxLineWidth = 42, maxLines = 2,
+} = {}) {
+  if (typeof text !== 'string') throw new TypeError('Subtitle text must be a string.');
+  const limits = { minDurationMs, maxDurationMs, maxCps, maxLineWidth, maxLines };
+  if (durationMs !== undefined) limits.durationMs = durationMs;
+  for (const [name, value] of Object.entries(limits)) {
+    if (!Number.isFinite(value) || value < 0) throw new RangeError(name + ' must be a finite nonnegative number.');
+  }
+
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+  const clean = lines.map(line => line.trim());
+  const first = clean.findIndex(Boolean);
+  const vtt = first >= 0 && /^WEBVTT(?:[ \t]|$)/.test(clean[first]);
+  const srt = !vtt && clean.some(timingCandidate);
+  /** @type {Cue[]} */
+  const cues = [];
+  /** @type {Issue[]} */
+  const issues = [];
+  function report(code, line, cue, message, messageZh) {
+    issues.push({ code, severity: warnings.has(code) ? 'warning' : 'error', line, cue, message, messageZh });
+  }
+
+  function check(cue) {
+    const { startMs, endMs, index, line, text: raw } = cue;
+    const add = (code, en, zh) => report(code, line, index, en, zh);
+    const duration = endMs - startMs;
+    if (duration <= 0) {
+      add('INVALID_RANGE', 'End time must be after start time.', '结束时间必须晚于开始时间。');
+    }
+    if (index > 1 && startMs < cues[index - 2].startMs) {
+      add('OUT_OF_ORDER', 'This cue starts before the preceding cue.', '本条字幕的开始时间早于上一条。');
+    }
+    if (durationMs !== undefined && (startMs > durationMs || endMs > durationMs)) {
+      add('PAST_END', 'Cue extends beyond the media duration.', '字幕时间超出媒体时长。');
+    }
+    if (duration > 0 && duration < minDurationMs) {
+      add('TOO_SHORT', 'Cue lasts ' + duration + ' ms, below ' + minDurationMs + ' ms.',
+        '字幕仅显示 ' + duration + ' 毫秒，短于 ' + minDurationMs + ' 毫秒。');
+    }
+    if (duration > maxDurationMs) {
+      add('TOO_LONG', 'Cue lasts ' + duration + ' ms, above ' + maxDurationMs + ' ms.',
+        '字幕显示 ' + duration + ' 毫秒，超过 ' + maxDurationMs + ' 毫秒。');
+    }
+
+    const rows = visibleText(raw).split(/\r\n?|\n/);
+    let total = 0, widest = 0;
+    for (const row of rows) {
+      const { count, width } = measure(row.trim());
+      total += count;
+      widest = Math.max(widest, width);
+    }
+    if (total === 0) {
+      add('EMPTY_TEXT', 'Cue has no visible text.', '字幕没有可见文字。');
+      return;
+    }
+    if (duration > 0 && total * 1000 / duration > maxCps) {
+      const amount = total === 1 ? '1 character' : total + ' characters';
+      add('READING_SPEED', 'Reading ' + amount + ' in ' + duration + ' ms exceeds ' + maxCps + ' characters/s.',
+        duration + ' 毫秒内需阅读 ' + total + ' 个字符，超过每秒 ' + maxCps + ' 个字符的上限。');
+    }
+    if (widest > maxLineWidth) {
+      add('LINE_WIDTH', 'Widest line uses ' + widest + (widest === 1 ? ' column' : ' columns') + ', above ' + maxLineWidth + '.',
+        '最长一行占 ' + widest + ' 列，超过上限 ' + maxLineWidth + '。');
+    }
+    if (rows.length > maxLines) {
+      add('LINE_COUNT', 'Cue has ' + rows.length + (rows.length === 1 ? ' line' : ' lines') + ', above ' + maxLines + '.',
+        '字幕共 ' + rows.length + ' 行，超过上限 ' + maxLines + '。');
+    }
+  }
+
+  // Process blank-line-delimited blocks. Recover at subsequent timing lines so
+  // that a single broken cue cannot silently consume the rest of the file.
+  for (let i = first; (vtt || srt) && i >= 0 && i < lines.length;) {
+    if (!clean[i]) { i++; continue; }
+    let end = i + 1;
+    while (end < lines.length && clean[end]) end++;
+    let at = i;
+    i = end;
+    if (vtt && at !== first && /^(?:NOTE(?:[ \t]|$)|STYLE$|REGION$)/.test(clean[at])) continue;
+    let needsSeparator = vtt && at === first;
+    if (needsSeparator) {
+      while (at < end && !timingCandidate(clean[at])) at++;
+    } else if (!timingCandidate(clean[at]) && at + 1 < end) {
+      at++; // Optional SRT sequence number or WebVTT cue identifier.
+    }
+
+    while (at < end) {
+      const times = timing(clean[at], vtt);
+      let next = at + 1;
+      while (next < end && !resemblesTiming(clean[next])) next++;
+      let stop = next;
+      if (next < end && stop > at + 1 && /^\d+$/.test(clean[stop - 1])) stop--;
+      if (!times) {
+        report('BAD_TIMING', at + 1, null, 'Missing or malformed cue timing.', '字幕时间码缺失或格式有误。');
+      } else {
+        const index = cues.length + 1;
+        if (needsSeparator) {
+          report('BAD_TIMING', at + 1, index, 'Expected a blank line before this cue.', '此条字幕前缺少空行。');
+        }
+        const cue = { index, line: at + 1, ...times, text: lines.slice(at + 1, stop).join('\n') };
+        cues.push(cue);
+        check(cue);
+      }
+      needsSeparator = true;
+      at = next;
+    }
+  }
+
+  // Sweep in chronological order to catch nested ranges and avoid false
+  // overlaps on reordered, disjoint cues. Touching endpoints are allowed.
+  const intervals = cues.filter(cue => cue.endMs > cue.startMs).sort((a, b) => a.startMs - b.startMs);
+  let active;
+  for (const cue of intervals) {
+    if (active && cue.startMs < active.endMs) {
+      report('OVERLAP', cue.line, cue.index, 'Overlaps cue ' + active.index + '.',
+        '与第 ' + active.index + ' 条字幕时间重叠。');
+    }
+    if (!active || cue.endMs > active.endMs) active = cue;
+  }
+  if (!cues.length) {
+    report('NO_CUES', Math.max(1, first + 1), null, 'No readable subtitle cues found.', '未找到可解析的字幕。');
+  }
+  issues.sort((a, b) => a.line - b.line);
+  const errors = issues.filter(issue => issue.severity === 'error').length;
+  return {
+    format: vtt ? 'vtt' : srt ? 'srt' : 'unknown', cues, issues,
+    summary: { cues: cues.length, errors, warnings: issues.length - errors },
+  };
+}
+
+{
+
+const $ = id => document.getElementById(id);
+const text = $('text');
+const duration = $('duration');
+const example = `1
+00:00:00,500 --> 00:00:03,200
+清晨，茶山还藏在雾里。
+
+2
+00:00:02,900 --> 00:00:05,500
+竹篓里落下第一片新叶。
+
+3
+00:00:05,700 --> 00:00:06,100
+听。
+
+4
+00:00:06,300 --> 00:00:09,500
+水开了，满屋都是春天。`;
+
+const copy = {
+  privacy: ['仅在本机检查，不上传字幕', 'Checked locally. No uploads.'],
+  heading: ['字幕检查', 'Subtitle check'],
+  description: ['检查 SRT 和 WebVTT 的时间轴与格式。点击问题可定位到原文。',
+    'Check SRT and WebVTT timing and formatting. Select an issue to jump to its line.'],
+  demo: ['载入示例', 'Load demo'], open: ['打开文件', 'Open file'],
+  source: ['字幕原文', 'Source'], save: ['保存副本', 'Save copy'], clear: ['清空', 'Clear'],
+  drop: ['拖入字幕文件，或在此粘贴', 'Drop a file or paste subtitles here'],
+  release: ['松开文件，开始检查', 'Drop to check subtitles'],
+  duration: ['视频时长', 'Video length'], sec: ['秒', 's'], optional: ['可选', 'Optional'],
+  run: ['检查字幕', 'Check'], results: ['检查结果', 'Results'], export: ['导出 JSON', 'Save JSON'],
+  exportTitle: ['下载 JSON 报告，包含字幕原文', 'Download the JSON report, including cue text'],
+  cues: ['字幕段', 'Cues'], errors: ['错误', 'Errors'], warnings: ['警告', 'Warnings'],
+  error: ['错误', 'Error'], warning: ['警告', 'Warning'], more: ['显示更多问题', 'Show more issues'],
+  idle: ['等待检查', 'Ready to check'],
+  idleBody: ['载入示例，看看如何定位问题。', 'Load the demo to try jumping to an issue.'],
+  dirty: ['待检查', 'Ready to check'],
+  dirtyBody: ['点击“检查字幕”查看当前文本的结果。', 'Select Check to review the current text.'],
+  clean: ['未发现问题', 'No issues found'],
+  cleanBody: ['当前字幕已通过本次检查。', 'The current subtitles passed these checks.'],
+  complete: ['检查完成', 'Check complete'], line: ['行', 'Line'], cue: ['段', 'Cue'],
+  unknown: ['未知格式', 'Unknown'], reading: ['正在读取文件…', 'Reading file…'],
+  invalid: ['请输入大于 0 的秒数，最多保留三位小数。', 'Enter a positive length in seconds with up to three decimals.'],
+  readError: ['无法读取文件，请使用 UTF-8 编码的字幕。', 'Could not read this file. Use UTF-8 encoded subtitles.'],
+  single: ['请一次只拖入一个字幕文件。', 'Drop one subtitle file at a time.'],
+  failed: ['检查未完成，请核对字幕内容后重试。', 'Check failed. Review the source and try again.'],
+  replace: ['替换当前字幕？未保存的修改将丢失。', 'Replace the current subtitles? Unsaved edits will be lost.']
+};
+
+let lang = 'zh';
+let result = null;
+let selected = -1;
+let visible = 0;
+let dirty = false;
+let readToken = 0;
+let status = '';
+let starts = [0];
+const tr = key => copy[key][lang === 'zh' ? 0 : 1];
+const position = (key, n) => lang === 'zh' ? '第 ' + n + ' ' + tr(key) : tr(key) + ' ' + n;
+const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+
+function say(key) {
+  status = key;
+  const notice = $('notice');
+  notice.classList.toggle('error', ['invalid', 'readError', 'single', 'failed'].includes(key));
+  notice.textContent = key ? tr(key) : '';
+  if (key === 'complete' && result) {
+    const { cues, errors, warnings } = result.summary;
+    notice.textContent += ' · ' + [
+      [cues, 'cues'], [errors, 'errors'], [warnings, 'warnings']
+    ].map(([count, label]) => {
+      const name = tr(label);
+      if (lang === 'zh') return count + ' ' + name;
+      return count + ' ' + (count === 1 ? name.slice(0, -1) : name).toLowerCase();
+    }).join(' · ');
+  }
+}
+
+// Paint only visible line numbers. Never build one DOM node per subtitle line.
+function gutter() {
+  const first = Math.floor(text.scrollTop / lineHeight);
+  const count = Math.ceil(text.clientHeight / lineHeight) + 1;
+  const labels = [];
+  for (let i = first; i < starts.length && i < first + count; i++) labels.push(i + 1);
+  $('numbers').textContent = labels.join('\n');
+  $('numbers').style.transform = 'translateY(' + (first * lineHeight - text.scrollTop) + 'px)';
+}
+
+function locate() {
+  const cursor = text.selectionStart;
+  let lo = 0, hi = starts.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (starts[mid] <= cursor) lo = mid + 1;
+    else hi = mid;
+  }
+  $('location').textContent = text.value ? position('line', lo) + ' / ' + starts.length : '';
+}
+
+function syncSource() {
+  const value = text.value;
+  starts = [0];
+  for (let i = value.indexOf('\n'); i !== -1; i = value.indexOf('\n', i + 1)) starts.push(i + 1);
+  $('editor').classList.toggle('empty', !value);
+  $('dropHint').hidden = Boolean(value);
+  $('clear').disabled = !value && !$('filename').textContent;
+  $('run').disabled = !value.trim();
+  $('save').disabled = !value.trim();
+  gutter();
+  locate();
+}
+
+function jump(index) {
+  const issue = result.issues[index];
+  selected = index;
+  $('issues').querySelector('[aria-current]')?.removeAttribute('aria-current');
+  $('issues').querySelector('[data-index="' + index + '"]').setAttribute('aria-current', 'true');
+  const i = Math.min(starts.length - 1, Math.max(0, issue.line - 1));
+  text.focus({ preventScroll: true });
+  text.setSelectionRange(starts[i], i + 1 < starts.length ? starts[i + 1] - 1 : text.value.length);
+  text.scrollLeft = 0;
+  text.scrollTop = Math.max(0, (i - 2) * lineHeight);
+  text.scrollIntoView({ block: 'nearest' });
+  locate();
+  gutter();
+}
+
+function span(parent, className, value) {
+  const node = document.createElement('span');
+  node.className = className;
+  node.textContent = value;
+  parent.append(node);
+  return node;
+}
+
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', '#i-' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  return svg;
+}
+
+function showIssues(count = 50) {
+  const limit = Math.min(visible + count, result.issues.length);
+  const fragment = document.createDocumentFragment();
+  for (; visible < limit; visible++) {
+    const issue = result.issues[visible];
+    const li = document.createElement('li');
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'issue';
+    row.dataset.index = visible;
+    if (selected === visible) row.setAttribute('aria-current', 'true');
+    const head = span(row, 'issue-head', '');
+    const severity = span(head, 'severity ' + issue.severity, tr(issue.severity));
+    severity.prepend(icon(issue.severity));
+    span(head, '', position('line', issue.line));
+    if (issue.cue != null) span(head, '', position('cue', issue.cue));
+    head.append(icon('jump'));
+    span(row, 'message', lang === 'zh' ? issue.messageZh : issue.message);
+    const code = document.createElement('code');
+    code.textContent = issue.code;
+    row.append(code);
+    li.append(row);
+    fragment.append(li);
+  }
+  $('issues').append(fragment);
+  $('more').hidden = visible === result.issues.length;
+}
+
+function render(preserve = false) {
+  const offset = preserve ? $('report').scrollTop : 0;
+  const count = preserve ? Math.max(50, visible) : 50;
+  visible = 0;
+  $('issues').replaceChildren();
+  for (const id of ['cues', 'errors', 'warnings']) $(id).textContent = result?.summary[id] ?? '—';
+  $('format').hidden = !result;
+  $('format').textContent = result ? ({ srt: 'SRT', vtt: 'WebVTT' }[result.format] ?? tr('unknown')) : '';
+  $('export').disabled = !result;
+  const hasIssues = Boolean(result?.issues.length);
+  $('blank').hidden = hasIssues;
+  $('issues').hidden = !hasIssues;
+  $('more').hidden = true;
+  if (hasIssues) {
+    showIssues(count);
+  } else {
+    const mode = result ? 'clean' : $('run').disabled ? 'idle' : 'dirty';
+    $('blankTitle').textContent = tr(mode);
+    $('blankBody').textContent = tr(mode + 'Body');
+    $('done').toggleAttribute('hidden', !result);
+    document.querySelector('.timeline').toggleAttribute('hidden', Boolean(result));
+  }
+  $('report').scrollTop = offset;
+}
+
+function invalidate() {
+  result = null;
+  selected = -1;
+  say('');
+  render();
+}
+
+function check() {
+  if ($('run').disabled) return;
+  const value = duration.value.trim();
+  const durationMs = value ? Math.round(Number(value) * 1000) : undefined;
+  if (value && (!/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(value) ||
+      !Number.isSafeInteger(durationMs) || durationMs <= 0)) {
+    invalidate();
+    duration.setAttribute('aria-invalid', 'true');
+    say('invalid');
+    duration.focus();
+    return;
+  }
+  duration.removeAttribute('aria-invalid');
+  try {
+    result = lint(text.value, { durationMs });
+  } catch {
+    invalidate();
+    say('failed');
+    return;
+  }
+  selected = -1;
+  render();
+  say('complete');
+  if (matchMedia('(max-width: 850px)').matches) $('results').scrollIntoView({ block: 'start' });
+}
+
+function setSource(value, name) {
+  readToken++;
+  text.value = value;
+  text.setSelectionRange(0, 0);
+  text.scrollTop = text.scrollLeft = 0;
+  $('filename').textContent = name;
+  $('filename').title = name;
+  dirty = false;
+  syncSource();
+  invalidate();
+  if (value.trim()) check();
+}
+
+function mayReplace() {
+  return !dirty || !text.value || window.confirm(tr('replace'));
+}
+
+async function loadFiles(files) {
+  const token = ++readToken;
+  if (files.length !== 1) return say('single');
+  if (!mayReplace()) return;
+  const file = files[0];
+  say('reading');
+  try {
+    const data = await file.arrayBuffer();
+    if (token !== readToken) return;
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(data);
+    if (!source.trim() || source.includes('\0')) return say('readError');
+    setSource(source, file.name);
+  } catch {
+    if (token === readToken) say('readError');
+  }
+}
+
+function download(file, name) {
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.download = name;
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function saveReport() {
+  if (!result) return;
+  const file = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+  download(file, 'cueproof-report.json');
+}
+
+function saveCopy() {
+  const value = text.value;
+  if (!value.trim()) return;
+  const ext = /^WEBVTT(?:\s|$)/.test(value.trimStart()) ? 'vtt' : 'srt';
+  const base = $('filename').textContent.replace(/\.(srt|vtt|webvtt)$/i, '') || 'subtitles';
+  const file = new Blob([value.endsWith('\n') ? value : value + '\n'], { type: 'text/plain;charset=utf-8' });
+  download(file, base + '.edited.' + ext);
+}
+
+function switchLanguage(language) {
+  lang = language;
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = 'CueProof · ' + tr('heading');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-lang]')) {
+    el.setAttribute('aria-pressed', String(el.dataset.lang === lang));
+  }
+  duration.placeholder = tr('optional');
+  $('export').title = tr('exportTitle');
+  say(status);
+  locate();
+  render(true);
+}
+
+for (const el of document.querySelectorAll('[data-lang]')) {
+  el.addEventListener('click', () => switchLanguage(el.dataset.lang));
+}
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', event => {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  if (files.length) loadFiles(files);
+});
+$('demo').addEventListener('click', () => {
+  if (mayReplace()) setSource(example, 'mountain.srt');
+});
+$('clear').addEventListener('click', () => {
+  if (mayReplace()) setSource('', '');
+});
+$('run').addEventListener('click', check);
+$('export').addEventListener('click', saveReport);
+$('save').addEventListener('click', saveCopy);
+$('issues').addEventListener('click', event => {
+  const row = event.target.closest('button[data-index]');
+  if (row && result) jump(Number(row.dataset.index));
+});
+$('more').addEventListener('click', () => {
+  const first = visible;
+  showIssues();
+  $('issues').children[first]?.querySelector('button').focus();
+});
+text.addEventListener('input', () => {
+  readToken++;
+  dirty = true;
+  syncSource();
+  invalidate();
+});
+text.addEventListener('scroll', gutter);
+text.addEventListener('select', locate);
+document.addEventListener('selectionchange', () => { if (document.activeElement === text) locate(); });
+window.addEventListener('resize', gutter);
+duration.addEventListener('input', () => {
+  duration.removeAttribute('aria-invalid');
+  invalidate();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+    event.preventDefault();
+    check();
+  }
+});
+
+for (const name of ['dragenter', 'dragover']) {
+  document.addEventListener(name, event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    $('target').hidden = false;
+  });
+}
+document.addEventListener('dragleave', event => {
+  if (!event.relatedTarget) $('target').hidden = true;
+});
+document.addEventListener('drop', event => {
+  $('target').hidden = true;
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  loadFiles(Array.from(event.dataTransfer.files));
+});
+
+$('key').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+syncSource();
+switchLanguage('zh');
+
+}</script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1H7a2 2 0 0 0-2 1.5L3 18a1.6 1.6 0 0 0 1.6 2H18a2 2 0 0 0 2-1.5l2-7a1.2 1.2 0 0 0-1-1.5"/></symbol>
+    <symbol id="i-demo" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7M8 13h8m-8 4h5"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14m-8 4v6m4-6v6"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.3"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.4 4a1.9 1.9 0 0 1 3.2 0L22 18a1.7 1.7 0 0 1-1.6 2.5H3.6A1.7 1.7 0 0 1 2 18ZM12 9v4m0 3v.3"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 17V3M6 9l6-6 6 6M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap masthead">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="9" fill="currentColor" stroke="none"/>
+          <path d="M13 10H9v20h4m14-20h4v20h-4M13 20l5 5 9-11" stroke="#fffdf7" stroke-width="2.7"/>
+        </svg>
+        CueProof
+      </div>
+      <span class="private"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-t="privacy">仅在本机检查，不上传字幕</span></span>
+      <div class="languages" role="group" aria-label="语言 / Language">
+        <button type="button" lang="zh-CN" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" lang="en" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>请启用 JavaScript 使用本地检查器。 Enable JavaScript for local checks.</noscript>
+    <div class="intro">
+      <div>
+        <h1 data-t="heading">字幕检查</h1>
+        <p data-t="description">检查 SRT 和 WebVTT 的时间轴与格式。点击问题可定位到原文。</p>
+      </div>
+      <div class="tools">
+        <button class="action" id="demo" type="button"><svg aria-hidden="true"><use href="#i-demo"/></svg><span data-t="demo">载入示例</span></button>
+        <button class="action open" id="open" type="button"><svg aria-hidden="true"><use href="#i-open"/></svg><span data-t="open">打开文件</span></button>
+        <input id="file" type="file" accept=".srt,.vtt,.webvtt,text/vtt,application/x-subrip" hidden>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section id="source" class="panel" aria-labelledby="sourceTitle">
+        <div class="panel-head">
+          <h2 id="sourceTitle" data-t="source">字幕原文</h2>
+          <bdi id="filename"></bdi>
+          <button type="button" id="save" class="quiet" disabled><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-t="save">保存副本</span></button>
+          <button type="button" id="clear" class="quiet" disabled><svg aria-hidden="true"><use href="#i-clear"/></svg><span data-t="clear">清空</span></button>
+        </div>
+        <div class="editor" id="editor">
+          <div id="numbers" aria-hidden="true"></div>
+          <textarea id="text" aria-labelledby="sourceTitle" aria-describedby="dropHint" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" translate="no"></textarea>
+          <div id="dropHint" class="drop-hint">
+            <svg aria-hidden="true" viewBox="0 0 80 65" class="art">
+              <path d="m20 17 38-8 8 43-38 7Z" fill="#e7e4d7" stroke="#bdbbab"/>
+              <rect x="16" y="9" width="43" height="46" rx="3" fill="#fffefa" stroke="#216451"/>
+              <path d="M23 20h17m-17 6h26m-26 9h8m4 0h14m-26 6h18" stroke="#618f81" stroke-width="2.3"/>
+              <circle cx="57" cy="46" r="12.5" fill="#00674f" stroke="#00674f"/>
+              <path d="M57 52V40m-5 5 5-5 5 5" stroke="white" stroke-width="1.9"/>
+            </svg>
+            <strong data-t="drop">拖入字幕文件，或在此粘贴</strong>
+            <span>UTF-8 &nbsp; · &nbsp; .srt &nbsp; / &nbsp; .vtt</span>
+          </div>
+          <div id="target" hidden><svg aria-hidden="true"><use href="#i-drop"/></svg><b data-t="release">松开文件，开始检查</b></div>
+        </div>
+        <div class="editor-foot">
+          <label class="duration" for="duration">
+            <span><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-t="duration">视频时长</span></span>
+            <span class="seconds"><input id="duration" type="text" inputmode="decimal" placeholder="可选" autocomplete="off" aria-describedby="notice"><span data-t="sec">秒</span></span>
+          </label>
+          <button class="action primary" id="run" type="button" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>
+            <svg aria-hidden="true"><use href="#i-check"/></svg>
+            <span data-t="run">检查字幕</span><kbd aria-hidden="true"><span id="key">Ctrl</span><svg><use href="#i-enter"/></svg></kbd>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" id="results" aria-labelledby="resultTitle">
+        <div class="panel-head">
+          <h2 id="resultTitle" data-t="results">检查结果</h2>
+          <span id="format" hidden></span>
+          <button type="button" class="quiet" id="export" disabled><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-t="export">导出 JSON</span></button>
+        </div>
+        <div class="totals">
+          <div><strong id="cues">—</strong><span data-t="cues">字幕段</span></div>
+          <div><strong id="errors">—</strong><span class="error"><svg aria-hidden="true"><use href="#i-error"/></svg><span data-t="errors">错误</span></span></div>
+          <div><strong id="warnings">—</strong><span class="warning"><svg aria-hidden="true"><use href="#i-warning"/></svg><span data-t="warnings">警告</span></span></div>
+        </div>
+        <div class="report" id="report">
+          <div class="blank" id="blank">
+            <svg aria-hidden="true" viewBox="0 0 210 66" class="art timeline">
+              <path d="M6 14h198" stroke="#c6c7b9"/>
+              <path d="M15 7v6m30-6v6m30-6v6m30-6v6m30-6v6m30-6v6m30-6v6" stroke="#959f91"/>
+              <g fill="#dfe9dd" stroke="#8cb3a2"><rect x="13" y="23" width="56" height="14" rx="2"/><rect x="76" y="23" width="45" height="14" rx="2"/><rect x="133" y="23" width="64" height="14" rx="2"/></g>
+              <path d="M12 47h183M12 54h111m9 0h48" stroke="#d5d8ca" stroke-width="2"/>
+              <path d="M97 3h14l-7 9Z" fill="#00674f" stroke="#00674f"/><path d="M104 11v50" stroke="#00674f" stroke-width="1.5"/>
+            </svg>
+            <svg class="done" id="done" aria-hidden="true" hidden><use href="#i-check"/></svg>
+            <strong id="blankTitle">等待检查</strong>
+            <p id="blankBody">载入示例，看看如何定位问题。</p>
+          </div>
+          <ol id="issues" hidden></ol>
+          <button id="more" class="quiet" type="button" data-t="more" hidden>显示更多问题</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="status">
+      <p id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="location"></p>
+    </div>
+  </main>
+</body>
+</html>

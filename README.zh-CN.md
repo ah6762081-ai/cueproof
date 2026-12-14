@@ -6,7 +6,11 @@
 
 ![示例中第二条字幕与第一条重叠，第三条只显示 400 毫秒](docs/preview.png)
 
-## 第一次使用
+## 免安装使用
+
+[下载 ZIP](https://github.com/ah6762081-ai/cueproof/archive/refs/heads/main.zip)，解压后用浏览器打开 **offline/cueproof.html**。只要拷贝这一个文件，就可以在其他设备上离线检查字幕。
+
+## 从源码运行
 
 在项目目录里用 Node.js 22 或 24 启动本地页面，无需安装依赖。
 

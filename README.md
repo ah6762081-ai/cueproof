@@ -6,7 +6,11 @@
 
 ![The built-in example shows a 300 ms overlap and a short cue. Selecting either issue jumps to its line.](docs/preview.png)
 
-## Try it
+## Start without installing anything
+
+[Download CueProof as a ZIP](https://github.com/ah6762081-ai/cueproof/archive/refs/heads/main.zip), extract it, and open **offline/cueproof.html**. The standalone file includes the checks and both languages. You can copy that one file to a different device.
+
+## Run from source
 
 With Node.js 22 or 24, run these commands from the project root.
 

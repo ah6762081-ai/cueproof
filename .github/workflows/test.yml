@@ -17,4 +17,6 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node --test
       - run: node scripts/build.mjs
+      - run: cmp dist/cueproof.html offline/cueproof.html
+      - run: cd offline && sha256sum -c SHA256SUMS
       - run: node bin/cueproof.mjs --strict examples/tea.srt
