@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+import { readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { lint } from '../src/core.mjs';
+
+const help = `CueProof · local subtitle checks
+Usage: cueproof [options] <file.srt|file.vtt|-> [...]
+
+  --duration SEC     Media length in seconds, e.g. 60.125
+  --min-ms N         Minimum cue duration in milliseconds (700)
+  --max-ms N         Maximum cue duration in milliseconds (7000)
+  --max-cps N        Maximum visible graphemes per second (20)
+  --width N          Maximum display columns per line (42)
+  --lines N          Maximum lines per cue (2)
+  --strict           Return 1 for warnings too
+  --json             Emit an array of reports including subtitle text
+  --lang en|zh       Terminal language (en)
+  -h, --help         Show this help
+
+Use - once for UTF-8 stdin, or -- before a filename starting with a dash.
+Exit codes: 0 passed, 1 check failed, 2 usage, decoding or input error.`;
+
+const thresholds = {
+  duration: 'durationMs', 'min-ms': 'minDurationMs', 'max-ms': 'maxDurationMs',
+  'max-cps': 'maxCps', width: 'maxLineWidth', lines: 'maxLines'
+};
+
+function optionsForLint(flags) {
+  const opts = {};
+  for (const [key, option] of Object.entries(thresholds)) {
+    const raw = flags[key];
+    if (raw === undefined) continue;
+    const decimal = key === 'duration' || key === 'max-cps';
+    const value = Number(raw);
+    if (!/^\d+(?:\.\d+)?$/.test(raw) || value <= 0 ||
+        value > Number.MAX_SAFE_INTEGER / 1000 || (!decimal && !Number.isInteger(value))) {
+      throw new Error('Invalid value for --' + key);
+    }
+    opts[option] = key === 'duration' ? Math.round(value * 1000) : value;
+    if (opts[option] === 0) throw new Error('Duration below one millisecond');
+  }
+  if ((opts.minDurationMs ?? 700) > (opts.maxDurationMs ?? 7000)) {
+    throw new Error('Minimum duration exceeds maximum duration');
+  }
+  return opts;
+}
+
+function describe({ file, summary, issues }, zh) {
+  const { cues, errors, warnings } = summary;
+  const label = JSON.stringify(file);
+  const counts = zh ? `${cues} 条字幕，${errors} 个错误，${warnings} 个提醒` :
+    `${cues} cues, ${errors} errors, ${warnings} warnings`;
+  const rows = issues.map(({ line, severity, code, message, messageZh }) => {
+    const level = zh ? (severity === 'error' ? '错误' : '提醒') : severity;
+    return `  ${line}  ${level}  ${code}  ${zh ? messageZh : message}`;
+  });
+  return [label + '  ' + counts, ...rows].join('\n');
+}
+
+function main() {
+  const numbers = Object.fromEntries(Object.keys(thresholds).map(k => [k, { type: 'string' }]));
+  const { values, positionals } = parseArgs({
+    options: { ...numbers, json: { type: 'boolean' }, strict: { type: 'boolean' },
+      lang: { type: 'string', default: 'en' }, help: { type: 'boolean', short: 'h' } },
+    allowPositionals: true
+  });
+  if (values.help) { console.log(help); return 0; }
+  if (!positionals.length) throw new Error('Provide a subtitle file or use - for stdin');
+  if (positionals.filter(x => x === '-').length > 1) throw new Error('Use stdin only once');
+  if (!['zh', 'en'].includes(values.lang)) throw new Error('Expected --lang en or zh');
+  const opts = optionsForLint(values);
+  const reports = positionals.map(file => {
+    const input = readFileSync(file === '-' ? 0 : file);
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(input);
+    return { file, ...lint(text, opts) };
+  });
+  console.log(values.json ? JSON.stringify(reports, null, 2) :
+    reports.map(report => describe(report, values.lang === 'zh')).join('\n'));
+  return reports.some(({ summary }) => summary.errors || (values.strict && summary.warnings)) ? 1 : 0;
+}
+try {
+  process.exitCode = main();
+} catch (err) {
+  console.error('cueproof:', err.message, '\nRun cueproof --help for usage.');
+  process.exitCode = 2;
+}

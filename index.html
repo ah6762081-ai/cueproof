@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>CueProof · 字幕检查</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23005c47' width='32' height='32' rx='7'/%3E%3Cpath d='M10 7H6v18h4m12-18h4v18h-4M10 16l4 4 8-9' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./ui.css">
+  <script type="module" src="./ui.mjs"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v1H7a2 2 0 0 0-2 1.5L3 18a1.6 1.6 0 0 0 1.6 2H18a2 2 0 0 0 2-1.5l2-7a1.2 1.2 0 0 0-1-1.5"/></symbol>
+    <symbol id="i-demo" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7M8 13h8m-8 4h5"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14m-8 4v6m4-6v6"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-enter" viewBox="0 0 24 24"><path d="M20 5v10H4m5-5-5 5 5 5"/></symbol>
+    <symbol id="i-jump" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.3"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.4 4a1.9 1.9 0 0 1 3.2 0L22 18a1.7 1.7 0 0 1-1.6 2.5H3.6A1.7 1.7 0 0 1 2 18ZM12 9v4m0 3v.3"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 17V3M6 9l6-6 6 6M3 15v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap masthead">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="9" fill="currentColor" stroke="none"/>
+          <path d="M13 10H9v20h4m14-20h4v20h-4M13 20l5 5 9-11" stroke="#fffdf7" stroke-width="2.7"/>
+        </svg>
+        CueProof
+      </div>
+      <span class="private"><svg aria-hidden="true"><use href="#i-lock"/></svg><span data-t="privacy">仅在本机检查，不上传字幕</span></span>
+      <div class="languages" role="group" aria-label="语言 / Language">
+        <button type="button" lang="zh-CN" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" lang="en" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>请启用 JavaScript 使用本地检查器。 Enable JavaScript for local checks.</noscript>
+    <div class="intro">
+      <div>
+        <h1 data-t="heading">字幕检查</h1>
+        <p data-t="description">检查 SRT 和 WebVTT 的时间轴与格式。点击问题可定位到原文。</p>
+      </div>
+      <div class="tools">
+        <button class="action" id="demo" type="button"><svg aria-hidden="true"><use href="#i-demo"/></svg><span data-t="demo">载入示例</span></button>
+        <button class="action open" id="open" type="button"><svg aria-hidden="true"><use href="#i-open"/></svg><span data-t="open">打开文件</span></button>
+        <input id="file" type="file" accept=".srt,.vtt,.webvtt,text/vtt,application/x-subrip" hidden>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <section id="source" class="panel" aria-labelledby="sourceTitle">
+        <div class="panel-head">
+          <h2 id="sourceTitle" data-t="source">字幕原文</h2>
+          <bdi id="filename"></bdi>
+          <button type="button" id="save" class="quiet" disabled><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-t="save">保存副本</span></button>
+          <button type="button" id="clear" class="quiet" disabled><svg aria-hidden="true"><use href="#i-clear"/></svg><span data-t="clear">清空</span></button>
+        </div>
+        <div class="editor" id="editor">
+          <div id="numbers" aria-hidden="true"></div>
+          <textarea id="text" aria-labelledby="sourceTitle" aria-describedby="dropHint" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" translate="no"></textarea>
+          <div id="dropHint" class="drop-hint">
+            <svg aria-hidden="true" viewBox="0 0 80 65" class="art">
+              <path d="m20 17 38-8 8 43-38 7Z" fill="#e7e4d7" stroke="#bdbbab"/>
+              <rect x="16" y="9" width="43" height="46" rx="3" fill="#fffefa" stroke="#216451"/>
+              <path d="M23 20h17m-17 6h26m-26 9h8m4 0h14m-26 6h18" stroke="#618f81" stroke-width="2.3"/>
+              <circle cx="57" cy="46" r="12.5" fill="#00674f" stroke="#00674f"/>
+              <path d="M57 52V40m-5 5 5-5 5 5" stroke="white" stroke-width="1.9"/>
+            </svg>
+            <strong data-t="drop">拖入字幕文件，或在此粘贴</strong>
+            <span>UTF-8 &nbsp; · &nbsp; .srt &nbsp; / &nbsp; .vtt</span>
+          </div>
+          <div id="target" hidden><svg aria-hidden="true"><use href="#i-drop"/></svg><b data-t="release">松开文件，开始检查</b></div>
+        </div>
+        <div class="editor-foot">
+          <label class="duration" for="duration">
+            <span><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-t="duration">视频时长</span></span>
+            <span class="seconds"><input id="duration" type="text" inputmode="decimal" placeholder="可选" autocomplete="off" aria-describedby="notice"><span data-t="sec">秒</span></span>
+          </label>
+          <button class="action primary" id="run" type="button" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>
+            <svg aria-hidden="true"><use href="#i-check"/></svg>
+            <span data-t="run">检查字幕</span><kbd aria-hidden="true"><span id="key">Ctrl</span><svg><use href="#i-enter"/></svg></kbd>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" id="results" aria-labelledby="resultTitle">
+        <div class="panel-head">
+          <h2 id="resultTitle" data-t="results">检查结果</h2>
+          <span id="format" hidden></span>
+          <button type="button" class="quiet" id="export" disabled><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-t="export">导出 JSON</span></button>
+        </div>
+        <div class="totals">
+          <div><strong id="cues">—</strong><span data-t="cues">字幕段</span></div>
+          <div><strong id="errors">—</strong><span class="error"><svg aria-hidden="true"><use href="#i-error"/></svg><span data-t="errors">错误</span></span></div>
+          <div><strong id="warnings">—</strong><span class="warning"><svg aria-hidden="true"><use href="#i-warning"/></svg><span data-t="warnings">警告</span></span></div>
+        </div>
+        <div class="report" id="report">
+          <div class="blank" id="blank">
+            <svg aria-hidden="true" viewBox="0 0 210 66" class="art timeline">
+              <path d="M6 14h198" stroke="#c6c7b9"/>
+              <path d="M15 7v6m30-6v6m30-6v6m30-6v6m30-6v6m30-6v6m30-6v6" stroke="#959f91"/>
+              <g fill="#dfe9dd" stroke="#8cb3a2"><rect x="13" y="23" width="56" height="14" rx="2"/><rect x="76" y="23" width="45" height="14" rx="2"/><rect x="133" y="23" width="64" height="14" rx="2"/></g>
+              <path d="M12 47h183M12 54h111m9 0h48" stroke="#d5d8ca" stroke-width="2"/>
+              <path d="M97 3h14l-7 9Z" fill="#00674f" stroke="#00674f"/><path d="M104 11v50" stroke="#00674f" stroke-width="1.5"/>
+            </svg>
+            <svg class="done" id="done" aria-hidden="true" hidden><use href="#i-check"/></svg>
+            <strong id="blankTitle">等待检查</strong>
+            <p id="blankBody">载入示例，看看如何定位问题。</p>
+          </div>
+          <ol id="issues" hidden></ol>
+          <button id="more" class="quiet" type="button" data-t="more" hidden>显示更多问题</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="status">
+      <p id="notice" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="location"></p>
+    </div>
+  </main>
+</body>
+</html>

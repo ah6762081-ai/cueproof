@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { lint } from '../src/core.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+function cli(args, input = '') {
+  const run = spawnSync(process.execPath, ['bin/cueproof.mjs', ...args], {
+    input, cwd: root, encoding: 'utf8'
+  });
+  assert.ifError(run.error);
+  return run;
+}
+
+test('reports both files even when one fails', () => {
+  const { status, stdout } = cli(['--json', 'examples/overlap.vtt', 'examples/tea.srt']);
+  assert.equal(status, 1);
+  const [bad, good] = JSON.parse(stdout);
+  assert.deepEqual(bad.issues.map(i => i.code).sort(), ['OVERLAP', 'TOO_SHORT']);
+  assert.deepEqual(good.summary, { cues: 2, errors: 0, warnings: 0 });
+});
+
+test('warning policy changes status and preserves the report', () => {
+  const input = 'WEBVTT\n\n00:00.000 --> 00:00.699\n你好';
+  const a = cli(['--json', '-'], input);
+  const b = cli(['--json', '--strict', '-'], input);
+  assert.equal(a.status, 0);
+  assert.equal(b.status, 1);
+  assert.equal(a.stdout, b.stdout);
+  assert.deepEqual(JSON.parse(a.stdout), [{ file: '-', ...lint(input) }]);
+});
+
+test('duration accepts fractional seconds and warns in Chinese for overrun', () => {
+  const a = cli(['--lang', 'zh', '--duration', '5.899', 'examples/tea.srt']);
+  assert.equal(a.status, 1);
+  assert.match(a.stdout, /PAST_END.*[\u4e00-\u9fff]/);
+  assert.equal(cli(['--duration', '5.90', 'examples/tea.srt']).status, 0);
+});
+
+test('input failures do not leave a partial JSON document', () => {
+  for (const args of [[], ['--width', '0', '-'], ['--duration', 'NaN', '-'],
+    ['--duration', '0.0001', '-'], ['--max-cps', 'Infinity', '-'], ['--min-ms', '7300', '-'],
+    ['--lines', '2.4', '-'], ['--lang', 'fr', '-'], ['-', '-'], ['examples/tea.srt', 'missing.vtt']]) {
+    const run = cli(['--json', ...args]);
+    assert.equal(run.status, 2, JSON.stringify(args));
+    assert.equal(run.stdout, '');
+    assert.ok(run.stderr.includes('cueproof'));
+  }
+  assert.equal(cli(['-'], Buffer.from([0xff, 0xfe])).status, 2);
+});
+
+test('a custom threshold accepts exact widths', () => {
+  const srt = '1\n00:00:00,000 --> 00:00:01,000\n中文';
+  assert.equal(cli(['--strict', '--width', '4', '-'], srt).status, 0);
+  assert.equal(cli(['--strict', '--width', '3', '-'], srt).status, 1);
+});
