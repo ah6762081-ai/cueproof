@@ -82,6 +82,41 @@ test('WebVTT supports a descriptive header, cue identifier, short timestamps and
   assert.equal(cues[0].text, 'A morning in Sichuan');
 });
 
+test('a timestamp can identify a WebVTT cue before its timing line', () => {
+  const { cues } = clean([
+    'WEBVTT', '', '00:00:01.250',
+    '00:01.250 --> 00:03.500 align:start', '清晨',
+  ].join('\n'));
+  assert.deepEqual(cues, [{ index: 1, line: 4, startMs: 1250, endMs: 3500, text: '清晨' }]);
+});
+
+test('lists of clock times stay in SRT and WebVTT dialogue', () => {
+  const times = '10:30, 12:00 and 14:00';
+  const srt = clean(one(times, '00:00:03,000'));
+  assert.equal(srt.cues[0].text, times);
+
+  const vtt = clean([
+    'WEBVTT', '', '00:00.000 --> 00:04.000', 'Departures:', times,
+    '', '00:04.000 --> 00:06.000', 'Next stop',
+  ].join('\n'));
+  assert.deepEqual(vtt.cues.map(cue => [cue.line, cue.text]), [
+    [3, 'Departures:\n' + times], [7, 'Next stop'],
+  ]);
+});
+
+test('a missing arrow still reports bad timing and recovers the next cue', () => {
+  for (const broken of ['00:01.000 00:02.000', '00:01. 00:02.000']) {
+    const result = check([
+      'WEBVTT', '', '00:00.000 --> 00:01.000', 'First',
+      broken, 'Broken', '00:02.000 --> 00:03.000', 'Last',
+    ].join('\n'));
+    assert.deepEqual(result.cues.map(cue => cue.text), ['First', 'Last']);
+    assert.deepEqual(result.issues.map(issue => [issue.code, issue.line]), [
+      ['BAD_TIMING', 5], ['BAD_TIMING', 7],
+    ]);
+  }
+});
+
 test('WebVTT ignores NOTE, STYLE and REGION blocks without shifting cue locations', () => {
   const vtt = [
     'WEBVTT', '',

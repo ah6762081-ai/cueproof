@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f6ef">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EmFJT3lojV1hIeZfUJouoXU+/SlnVB27hbV4+wwSCgg='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7BNwE9rmWF4v5cL98/9OlLdi1/L6lzHJBFZDC7IiuR4='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
   <title>CueProof · 字幕检查</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23005c47' width='32' height='32' rx='7'/%3E%3Cpath d='M10 7H6v18h4m12-18h4v18h-4M10 16l4 4 8-9' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
   <style>:root {
@@ -235,10 +235,13 @@ function timing(line, vtt) {
 }
 
 // A second timing-like line in the same block usually means a missing blank line.
-// Ordinary dialogue such as "10:30 tonight" should remain part of the payload.
 function resemblesTiming(line) {
-  return /^\d+:\d+[:.,]/.test(line) &&
-    (line.includes('->') || line.includes('→') || /^[\d:,.]+[ \t-]+\d+:/.test(line));
+  if (!/^\d+:\d+[:.,]/.test(line)) return false;
+  if (line.includes('->') || line.includes('→')) return true;
+  // Without an arrow, look for a third time component on either side.
+  // A list of clock times such as "10:30, 12:00" is ordinary dialogue.
+  const pair = /^[\d:,.]+[ \t-]+\d+:[\d:,.]*/.exec(line);
+  return pair !== null && /:\d+[:.,]\d/.test(pair[0]);
 }
 
 function timingCandidate(line) {
@@ -395,8 +398,10 @@ export function lint(text, {
     let needsSeparator = vtt && at === first;
     if (needsSeparator) {
       while (at < end && !timingCandidate(clean[at])) at++;
-    } else if (!timingCandidate(clean[at]) && at + 1 < end) {
-      at++; // Optional SRT sequence number or WebVTT cue identifier.
+    } else if (at + 1 < end) {
+      // A WebVTT identifier can itself be a timestamp before a valid timing line.
+      const timestampId = vtt && vttStamp.test(clean[at]) && timing(clean[at + 1], true) !== null;
+      if (timestampId || !timingCandidate(clean[at])) at++;
     }
 
     while (at < end) {

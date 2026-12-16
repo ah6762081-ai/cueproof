@@ -39,10 +39,13 @@ function timing(line, vtt) {
 }
 
 // A second timing-like line in the same block usually means a missing blank line.
-// Ordinary dialogue such as "10:30 tonight" should remain part of the payload.
 function resemblesTiming(line) {
-  return /^\d+:\d+[:.,]/.test(line) &&
-    (line.includes('->') || line.includes('→') || /^[\d:,.]+[ \t-]+\d+:/.test(line));
+  if (!/^\d+:\d+[:.,]/.test(line)) return false;
+  if (line.includes('->') || line.includes('→')) return true;
+  // Without an arrow, look for a third time component on either side.
+  // A list of clock times such as "10:30, 12:00" is ordinary dialogue.
+  const pair = /^[\d:,.]+[ \t-]+\d+:[\d:,.]*/.exec(line);
+  return pair !== null && /:\d+[:.,]\d/.test(pair[0]);
 }
 
 function timingCandidate(line) {
@@ -199,8 +202,10 @@ export function lint(text, {
     let needsSeparator = vtt && at === first;
     if (needsSeparator) {
       while (at < end && !timingCandidate(clean[at])) at++;
-    } else if (!timingCandidate(clean[at]) && at + 1 < end) {
-      at++; // Optional SRT sequence number or WebVTT cue identifier.
+    } else if (at + 1 < end) {
+      // A WebVTT identifier can itself be a timestamp before a valid timing line.
+      const timestampId = vtt && vttStamp.test(clean[at]) && timing(clean[at + 1], true) !== null;
+      if (timestampId || !timingCandidate(clean[at])) at++;
     }
 
     while (at < end) {
