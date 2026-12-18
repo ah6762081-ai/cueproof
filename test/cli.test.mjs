@@ -50,6 +50,26 @@ test('input failures do not leave a partial JSON document', () => {
   assert.equal(cli(['-'], Buffer.from([0xff, 0xfe])).status, 2);
 });
 
+test('NUL input fails the whole batch before any JSON is written', () => {
+  const timing = '00:00:00,000 --> 00:00:01,000\n';
+  for (const input of [Buffer.from(timing + 'A\0B'), Buffer.from(timing + 'Hello', 'utf16le')]) {
+    const { status, stdout, stderr } = cli(['--json', '--strict', 'examples/tea.srt', '-'], input);
+    assert.equal(status, 2);
+    assert.equal(stdout, '');
+    assert.match(stderr, /"-".*NUL.*UTF-8/);
+  }
+  const zh = cli(['--lang', 'zh', '-'], timing + '\0');
+  assert.equal(zh.status, 2);
+  assert.match(zh.stderr, /含有 NUL 字符/);
+});
+
+test('UTF-8 with a BOM and multilingual text remains valid', () => {
+  const input = '\uFEFFWEBVTT\n\n00:00.000 --> 00:01.000\nHi 你好 👋';
+  const { status, stdout } = cli(['--strict', '--json', '-'], Buffer.from(input));
+  assert.equal(status, 0);
+  assert.equal(JSON.parse(stdout)[0].cues[0].text, 'Hi 你好 👋');
+});
+
 test('a custom threshold accepts exact widths', () => {
   const srt = '1\n00:00:00,000 --> 00:00:01,000\n中文';
   assert.equal(cli(['--strict', '--width', '4', '-'], srt).status, 0);

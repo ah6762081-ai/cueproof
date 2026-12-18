@@ -72,6 +72,12 @@ function main() {
   const reports = positionals.map(file => {
     const input = readFileSync(file === '-' ? 0 : file);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(input);
+    // Match browser file imports. BOM-less UTF-16 can decode as UTF-8 with embedded NULs.
+    if (text.includes('\0')) {
+      const hint = values.lang === 'zh' ? '含有 NUL 字符，请保存为不含空字符的 UTF-8 字幕。' :
+        'contains NUL characters. Save the subtitles as UTF-8 without NULs.';
+      throw new Error(JSON.stringify(file) + ' ' + hint);
+    }
     return { file, ...lint(text, opts) };
   });
   console.log(values.json ? JSON.stringify(reports, null, 2) :
