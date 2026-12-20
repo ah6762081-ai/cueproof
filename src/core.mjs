@@ -59,9 +59,10 @@ function visibleText(raw) {
     .replace(/<br[ \t]*\/?>/gi, '\n')
     .replace(/<\/?(?:b|i|u|s|strike|strong|em|font|span|c|v|ruby|rt|lang)(?:[. \t][^<>\n]*)?>/gi, '')
     .replace(/<(?:\d{2,}:)?\d\d:\d\d\.\d{3}>|\{\\[^{}\n]*\}/g, '')
-    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos|#\d{1,7}|#x[\da-fA-F]{1,6});/g, (all, key) => {
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos|#\d+|#[xX][\da-fA-F]+);/g, (all, key) => {
       if (key[0] !== '#') return entities[key];
-      const cp = Number(key.slice(1).replace(/^x/, '0x'));
+      // Numeric references may have leading zeros, so check the decoded value.
+      const cp = Number(key.slice(1).replace(/^x/i, '0x'));
       return cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : all;
     })
     .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '');

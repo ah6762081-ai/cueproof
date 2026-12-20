@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f6ef">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7BNwE9rmWF4v5cL98/9OlLdi1/L6lzHJBFZDC7IiuR4='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-F2B39rmPGscsX7GuwDhcQueVD91fcsxwZgO3V/dHf1A='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
   <title>CueProof · 字幕检查</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23005c47' width='32' height='32' rx='7'/%3E%3Cpath d='M10 7H6v18h4m12-18h4v18h-4M10 16l4 4 8-9' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
   <style>:root {
@@ -255,9 +255,10 @@ function visibleText(raw) {
     .replace(/<br[ \t]*\/?>/gi, '\n')
     .replace(/<\/?(?:b|i|u|s|strike|strong|em|font|span|c|v|ruby|rt|lang)(?:[. \t][^<>\n]*)?>/gi, '')
     .replace(/<(?:\d{2,}:)?\d\d:\d\d\.\d{3}>|\{\\[^{}\n]*\}/g, '')
-    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos|#\d{1,7}|#x[\da-fA-F]{1,6});/g, (all, key) => {
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos|#\d+|#[xX][\da-fA-F]+);/g, (all, key) => {
       if (key[0] !== '#') return entities[key];
-      const cp = Number(key.slice(1).replace(/^x/, '0x'));
+      // Numeric references may have leading zeros, so check the decoded value.
+      const cp = Number(key.slice(1).replace(/^x/i, '0x'));
       return cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : all;
     })
     .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '');

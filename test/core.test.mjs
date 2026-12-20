@@ -245,6 +245,28 @@ test('combining accents and emoji sequences are measured as graphemes for speed'
   assert.deepEqual(codes(check(one('👩🏽‍🚀a'), { maxCps: 1 })), ['READING_SPEED']);
 });
 
+test('WebVTT numeric references form graphemes before speed and width checks', () => {
+  const timing = 'WEBVTT\n\n00:00.000 --> 00:01.000\n';
+  const encoded = '&#X4E2D;&#X1F469;&#X1F3FD;&#X200D;&#X1F680;';
+  const { cues } = clean(timing + encoded, { maxCps: 2, maxLineWidth: 4 });
+  assert.equal(cues[0].text, encoded);
+  const limits = { maxCps: 1, maxLineWidth: 3 };
+  assert.deepEqual(check(timing + encoded, limits).issues, check(timing + '中👩🏽‍🚀', limits).issues);
+});
+
+test('zero-padded decimal and hexadecimal references count like literal SRT text', () => {
+  const encoded = '&#00000065;&#x00004E2D;';
+  const limits = { maxCps: 2, maxLineWidth: 3 };
+  clean(one(encoded), limits);
+  assert.deepEqual(codes(check(one(encoded + 'B'), limits)), ['LINE_WIDTH', 'READING_SPEED']);
+});
+
+test('invalid numeric references remain literal text', () => {
+  for (const raw of ['&#XD800;', '&#X110000;', '&#0001114112;']) {
+    assert.deepEqual(codes(check(one(raw), { maxLineWidth: 1 })), ['LINE_WIDTH']);
+  }
+});
+
 test('formatting tags do not consume reading time or visible columns', () => {
   clean(one('<b><i>Hi</i></b>'), { maxCps: 2, maxLineWidth: 2 });
   clean('WEBVTT\n\n00:00.000 --> 00:01.000\n<v Mei><c.red>山</c></v>', {
