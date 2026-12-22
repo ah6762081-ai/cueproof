@@ -38,8 +38,20 @@ test('duration accepts fractional seconds and warns in Chinese for overrun', () 
   assert.equal(cli(['--duration', '5.90', 'examples/tea.srt']).status, 0);
 });
 
+test('duration accepts decimal shorthand and rounds to the nearest millisecond', () => {
+  const input = 'WEBVTT\n\n00:00.000 --> 00:00.750\n早安';
+  for (const [value, durationMs, expected] of [
+    ['.750', 750, 0], ['.749', 749, 1], ['1.', 1000, 0], ['0.7496', 750, 0],
+  ]) {
+    const run = cli(['--json', '--duration', value, '-'], input);
+    assert.equal(run.status, expected, value);
+    assert.deepEqual(JSON.parse(run.stdout), [{ file: '-', ...lint(input, { durationMs }) }]);
+  }
+});
+
 test('input failures do not leave a partial JSON document', () => {
   for (const args of [[], ['--width', '0', '-'], ['--duration', 'NaN', '-'],
+    ['--duration', '.', '-'], ['--duration', '.000', '-'], ['--duration', '1..2', '-'],
     ['--duration', '0.0001', '-'], ['--max-cps', 'Infinity', '-'], ['--min-ms', '7300', '-'],
     ['--lines', '2.4', '-'], ['--lang', 'fr', '-'], ['-', '-'], ['examples/tea.srt', 'missing.vtt']]) {
     const run = cli(['--json', ...args]);

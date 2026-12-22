@@ -31,8 +31,10 @@ function optionsForLint(flags) {
     const raw = flags[key];
     if (raw === undefined) continue;
     const decimal = key === 'duration' || key === 'max-cps';
+    // Accept .750 and 1. as in the editor, keeping the CLI's extra precision.
+    const format = key === 'duration' ? /^(?:\d+(?:\.\d*)?|\.\d+)$/ : /^\d+(?:\.\d+)?$/;
     const value = Number(raw);
-    if (!/^\d+(?:\.\d+)?$/.test(raw) || value <= 0 ||
+    if (!format.test(raw) || value <= 0 ||
         value > Number.MAX_SAFE_INTEGER / 1000 || (!decimal && !Number.isInteger(value))) {
       throw new Error('Invalid value for --' + key);
     }
