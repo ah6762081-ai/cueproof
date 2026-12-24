@@ -45,7 +45,7 @@ The last example intentionally exits with status 1. Cue 2 begins at 1.950 s, whi
 
 Pass multiple file paths to check a batch with the same limits. Use `-` once for UTF-8 standard input. Status **0** means the selected policy passed, **1** means a check failed, and **2** indicates a usage, input, or encoding error.
 
-If an input contains a NUL character, the CLI exits with status **2** and prints no partial JSON. Check the source encoding first. For UTF-16 subtitles, reopen the original as UTF-16 and save a UTF-8 copy.
+If an input contains invalid UTF-8 or a NUL character, the CLI names the failing file (`-` for stdin) on standard error, exits with status **2**, and prints no partial JSON. Check the source encoding first. For UTF-16 subtitles, reopen the original as UTF-16 and save a UTF-8 copy.
 
 ### CI example
 

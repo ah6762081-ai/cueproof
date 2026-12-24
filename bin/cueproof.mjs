@@ -73,7 +73,15 @@ function main() {
   const opts = optionsForLint(values);
   const reports = positionals.map(file => {
     const input = readFileSync(file === '-' ? 0 : file);
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(input);
+    let text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(input);
+    } catch (err) {
+      if (err.code !== 'ERR_ENCODING_INVALID_ENCODED_DATA') throw err;
+      const hint = values.lang === 'zh' ? '包含无效的 UTF-8 字节，请检查原文件编码并另存为 UTF-8。' :
+        'contains invalid UTF-8. Check the source encoding and save a UTF-8 copy.';
+      throw new Error(JSON.stringify(file) + ' ' + hint);
+    }
     // Match browser file imports. BOM-less UTF-16 can decode as UTF-8 with embedded NULs.
     if (text.includes('\0')) {
       const hint = values.lang === 'zh' ? '含有 NUL 字符，请保存为不含空字符的 UTF-8 字幕。' :

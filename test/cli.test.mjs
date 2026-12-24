@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lint } from '../src/core.mjs';
 
@@ -59,7 +62,24 @@ test('input failures do not leave a partial JSON document', () => {
     assert.equal(run.stdout, '');
     assert.ok(run.stderr.includes('cueproof'));
   }
-  assert.equal(cli(['-'], Buffer.from([0xff, 0xfe])).status, 2);
+});
+
+test('invalid UTF-8 identifies the failed input without emitting a partial batch', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'cueproof-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'bad clip.srt');
+  writeFileSync(file, Buffer.from([0xc3, 0x28]));
+
+  const run = cli(['--json', 'examples/tea.srt', file]);
+  assert.equal(run.status, 2);
+  assert.equal(run.stdout, '');
+  assert.ok(run.stderr.includes(JSON.stringify(file)), run.stderr);
+  assert.match(run.stderr, /invalid UTF-8/i);
+
+  const zh = cli(['--lang', 'zh', '--json', '-'], Buffer.from([0xff, 0xfe]));
+  assert.equal(zh.status, 2);
+  assert.equal(zh.stdout, '');
+  assert.match(zh.stderr, /"-".*UTF-8.*[\u4e00-\u9fff]/);
 });
 
 test('NUL input fails the whole batch before any JSON is written', () => {
