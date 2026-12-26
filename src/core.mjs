@@ -199,14 +199,16 @@ export function lint(text, {
     while (end < lines.length && clean[end]) end++;
     let at = i;
     i = end;
-    if (vtt && at !== first && /^(?:NOTE(?:[ \t]|$)|STYLE$|REGION$)/.test(clean[at])) continue;
     let needsSeparator = vtt && at === first;
     if (needsSeparator) {
       while (at < end && !timingCandidate(clean[at])) at++;
-    } else if (at + 1 < end) {
-      // A WebVTT identifier can itself be a timestamp before a valid timing line.
-      const timestampId = vtt && vttStamp.test(clean[at]) && timing(clean[at + 1], true) !== null;
-      if (timestampId || !timingCandidate(clean[at])) at++;
+    } else if (vtt && at + 1 < end && !clean[at].includes('-->') && timing(clean[at + 1], true)) {
+      // A valid second-line timing takes precedence over a timestamp-like ID or block keyword.
+      at++;
+    } else if (vtt && /^(?:NOTE(?:[ \t]|$)|STYLE$|REGION$)/.test(clean[at])) {
+      continue;
+    } else if (at + 1 < end && !timingCandidate(clean[at])) {
+      at++;
     }
 
     while (at < end) {

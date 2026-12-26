@@ -82,12 +82,22 @@ test('WebVTT supports a descriptive header, cue identifier, short timestamps and
   assert.equal(cues[0].text, 'A morning in Sichuan');
 });
 
-test('a timestamp can identify a WebVTT cue before its timing line', () => {
-  const { cues } = clean([
-    'WEBVTT', '', '00:00:01.250',
-    '00:01.250 --> 00:03.500 align:start', '清晨',
+test('WebVTT identifiers can resemble timestamps or block headers before valid timings', () => {
+  for (const id of ['00:00:01.250', '00:00:01.250 - intro', '00:01.250 → 清晨',
+    'NOTE', 'NOTE scene 1', 'STYLE', 'REGION']) {
+    const { cues } = clean([
+      'WEBVTT', '', id, '00:01.250 --> 00:03.500 align:start', '清晨',
+    ].join('\n'));
+    assert.deepEqual(cues, [{ index: 1, line: 4, startMs: 1250, endMs: 3500, text: '清晨' }], id);
+  }
+});
+
+test('a malformed WebVTT timing containing --> cannot become an identifier', () => {
+  const result = check([
+    'WEBVTT', '', '00:00.000 --> broken', '00:01.000 --> 00:02.000', 'Next',
   ].join('\n'));
-  assert.deepEqual(cues, [{ index: 1, line: 4, startMs: 1250, endMs: 3500, text: '清晨' }]);
+  assert.deepEqual(result.issues.map(i => [i.code, i.line]), [['BAD_TIMING', 3], ['BAD_TIMING', 4]]);
+  assert.deepEqual(result.cues.map(c => [c.line, c.text]), [[4, 'Next']]);
 });
 
 test('lists of clock times stay in SRT and WebVTT dialogue', () => {

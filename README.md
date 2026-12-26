@@ -77,6 +77,7 @@ The library accepts a complete subtitle string and optional numeric limits named
 ## Scope and privacy
 
 - Use UTF-8 SRT with comma milliseconds or WebVTT with a `WEBVTT` header and dot milliseconds. Numbered or unnumbered SRT, WebVTT cue IDs, and common style tags are supported. WebVTT notes, style and region blocks are skipped.
+- A WebVTT cue ID can start with a timestamp or use a word like `NOTE`, `STYLE` or `REGION`. Put the timing line directly below the ID. The ID cannot contain `-->`.
 - Adjacent cues may touch. Overlap is treated as an error for a single reading track. A deliberately layered conversation may be valid WebVTT and still trigger this check.
 - Reading speed counts visible graphemes including spaces inside each line. Common formatting tags are ignored. CJK and most emoji take two display columns. Actual line wrapping depends on the player's font. Older browsers without `Intl.Segmenter` fall back to code points.
 - The checker does not analyze audio, identify speakers, verify translations, or implement every WebVTT conformance rule. The defaults are adjustable editorial heuristics.
