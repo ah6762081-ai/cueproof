@@ -25,6 +25,14 @@ const thresholds = {
   'max-cps': 'maxCps', width: 'maxLineWidth', lines: 'maxLines'
 };
 
+function roundedDurationMs(raw) {
+  // Use the fourth decimal digit directly. In binary, 2.0035 * 1000 falls below 2003.5.
+  const [seconds, fraction = ''] = raw.split('.');
+  const digits = fraction.padEnd(4, '0');
+  const ms = Number(seconds) * 1000 + Number(digits.slice(0, 3));
+  return digits[3] >= '5' ? ms + 1 : ms;
+}
+
 function optionsForLint(flags) {
   const opts = {};
   for (const [key, option] of Object.entries(thresholds)) {
@@ -38,7 +46,7 @@ function optionsForLint(flags) {
         value > Number.MAX_SAFE_INTEGER / 1000 || (!decimal && !Number.isInteger(value))) {
       throw new Error('Invalid value for --' + key);
     }
-    opts[option] = key === 'duration' ? Math.round(value * 1000) : value;
+    opts[option] = key === 'duration' ? roundedDurationMs(raw) : value;
     if (opts[option] === 0) throw new Error('Duration below one millisecond');
   }
   if ((opts.minDurationMs ?? 700) > (opts.maxDurationMs ?? 7000)) {

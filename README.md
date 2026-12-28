@@ -34,7 +34,7 @@ The last example intentionally exits with status 1. Cue 2 begins at 1.950 s, whi
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `--duration` | Video length in seconds, rounded to the nearest millisecond. `.750` and `0.750` both mean 750 ms. | Omitted |
+| `--duration` | Video length in seconds, rounded to the nearest millisecond. Half milliseconds round up, so `2.0035` becomes 2004 ms. `.750` and `0.750` both mean 750 ms. | Omitted |
 | `--min-ms`, `--max-ms` | Shortest and longest allowed exposure in milliseconds | 700, 7000 |
 | `--max-cps` | Visible graphemes per second | 20 |
 | `--width` | Display columns per line | 42 |

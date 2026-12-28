@@ -52,6 +52,27 @@ test('duration accepts decimal shorthand and rounds to the nearest millisecond',
   }
 });
 
+test('duration rounds decimal half milliseconds up, including across a second', () => {
+  for (const [value, end, expected] of [
+    ['2.0034999', '02.004', 1],
+    ['2.0035', '02.004', 0],
+    ['2.0035001', '02.004', 0],
+    ['1.9995', '02.000', 0],
+  ]) {
+    const input = 'WEBVTT\n\n00:00.000 --> 00:' + end + '\n早安';
+    const run = cli(['--json', '--duration', value, '-'], input);
+    assert.equal(run.status, expected, value);
+    assert.deepEqual(JSON.parse(run.stdout)[0].issues.map(i => i.code), expected ? ['PAST_END'] : [], value);
+  }
+});
+
+test('a duration just below a half-millisecond boundary cannot hide a late cue', () => {
+  const input = '00:00:00,000 --> 00:00:01,004\nHi';
+  const run = cli(['--json', '--duration', '1.003499999999999999', '-'], input);
+  assert.equal(run.status, 1);
+  assert.deepEqual(JSON.parse(run.stdout)[0].issues.map(i => i.code), ['PAST_END']);
+});
+
 test('input failures do not leave a partial JSON document', () => {
   for (const args of [[], ['--width', '0', '-'], ['--duration', 'NaN', '-'],
     ['--duration', '.', '-'], ['--duration', '.000', '-'], ['--duration', '1..2', '-'],
