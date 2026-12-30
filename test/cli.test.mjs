@@ -73,6 +73,23 @@ test('a duration just below a half-millisecond boundary cannot hide a late cue',
   assert.deepEqual(JSON.parse(run.stdout)[0].issues.map(i => i.code), ['PAST_END']);
 });
 
+test('integer limits reject fractional digits even when Number rounds them away', () => {
+  const input = 'WEBVTT\n\n00:00.000 --> 00:01.000\nA\nB';
+  for (const [flag, value] of [
+    ['--lines', '2.0000000000000001'], ['--width', '41.9999999999999999'],
+    ['--min-ms', '699.99999999999999'], ['--max-ms', '7000.0000000000001'],
+  ]) {
+    const run = cli(['--json', flag, value, '-'], input);
+    assert.equal(run.status, 2, flag);
+    assert.equal(run.stdout, '', flag);
+    assert.ok(run.stderr.includes(flag), run.stderr);
+  }
+  const valid = cli(['--json', '--lines', '2.0', '--width', '0042.00', '--min-ms', '700.0',
+    '--max-ms', '7000.000', '--max-cps', '2.5', '-'], input);
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.deepEqual(JSON.parse(valid.stdout), [{ file: '-', ...lint(input) }]);
+});
+
 test('input failures do not leave a partial JSON document', () => {
   for (const args of [[], ['--width', '0', '-'], ['--duration', 'NaN', '-'],
     ['--duration', '.', '-'], ['--duration', '.000', '-'], ['--duration', '1..2', '-'],

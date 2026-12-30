@@ -38,12 +38,12 @@ function optionsForLint(flags) {
   for (const [key, option] of Object.entries(thresholds)) {
     const raw = flags[key];
     if (raw === undefined) continue;
-    const decimal = key === 'duration' || key === 'max-cps';
-    // Accept .750 and 1. as in the editor, keeping the CLI's extra precision.
-    const format = key === 'duration' ? /^(?:\d+(?:\.\d*)?|\.\d+)$/ : /^\d+(?:\.\d+)?$/;
+    // Check the digits before conversion: Number('2.0000000000000001') is 2.
+    let format = /^\d+(?:\.0+)?$/;
+    if (key === 'duration') format = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+    else if (key === 'max-cps') format = /^\d+(?:\.\d+)?$/;
     const value = Number(raw);
-    if (!format.test(raw) || value <= 0 ||
-        value > Number.MAX_SAFE_INTEGER / 1000 || (!decimal && !Number.isInteger(value))) {
+    if (!format.test(raw) || value <= 0 || value > Number.MAX_SAFE_INTEGER / 1000) {
       throw new Error('Invalid value for --' + key);
     }
     opts[option] = key === 'duration' ? roundedDurationMs(raw) : value;
