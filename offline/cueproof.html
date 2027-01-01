@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f8f6ef">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3kP1MVPbIwIo9zMbzOP82BK+BIbiXCQdvNpYV5RqxTo='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8JP1gFROk1gtD1XRLxpjzNMRlaasNKH9pqwME3PFgs0='; style-src 'sha256-R5v92g0/aEuzX4wpgmmNd1l9o9jE9f/+P2l8kX47mpo='; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
   <title>CueProof · 字幕检查</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23005c47' width='32' height='32' rx='7'/%3E%3Cpath d='M10 7H6v18h4m12-18h4v18h-4M10 16l4 4 8-9' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
   <style>:root {
@@ -235,7 +235,9 @@ function timing(line, vtt) {
 }
 
 // A second timing-like line in the same block usually means a missing blank line.
-function resemblesTiming(line) {
+function resemblesTiming(line, vtt = false) {
+  // WebVTT reserves the raw arrow even if the timestamp before it is malformed.
+  if (vtt && line.includes('-->')) return true;
   if (!/^\d+:\d+[:.,]/.test(line)) return false;
   if (line.includes('->') || line.includes('→')) return true;
   // Without an arrow, look for a third time component on either side.
@@ -410,9 +412,12 @@ export function lint(text, {
     while (at < end) {
       const times = timing(clean[at], vtt);
       let next = at + 1;
-      while (next < end && !resemblesTiming(clean[next])) next++;
+      while (next < end && !resemblesTiming(clean[next], vtt)) next++;
       let stop = next;
-      if (next < end && stop > at + 1 && /^\d+$/.test(clean[stop - 1])) stop--;
+      if (next < end && stop > at + 1 && /^\d+$/.test(clean[stop - 1])) {
+        // Only infer a numeric WebVTT ID before a valid timing, or we may lose dialogue.
+        if (!vtt || timing(clean[next], true)) stop--;
+      }
       if (!times) {
         report('BAD_TIMING', at + 1, null, 'Missing or malformed cue timing.', '字幕时间码缺失或格式有误。');
       } else {

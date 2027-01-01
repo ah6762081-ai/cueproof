@@ -127,6 +127,29 @@ test('a missing arrow still reports bad timing and recovers the next cue', () =>
   }
 });
 
+test('a broken WebVTT timing without a blank line cannot become dialogue', () => {
+  for (const broken of ['00:02 --> 00:04', 'bad --> 00:04.000']) {
+    const result = check([
+      'WEBVTT', '', '00:00.000 --> 00:02.000', 'Hello',
+      broken, 'Broken', '', '00:04.000 --> 00:06.000', 'Later',
+    ].join('\n'));
+    assert.deepEqual(result.issues.map(i => [i.code, i.line]), [['BAD_TIMING', 5]]);
+    assert.deepEqual(result.cues.map(c => [c.line, c.text]), [[3, 'Hello'], [8, 'Later']]);
+  }
+});
+
+test('a raw WebVTT arrow ends the cue without discarding numeric dialogue', () => {
+  const result = check('WEBVTT\n\n00:00.000 --> 00:02.000\n42\nA --> B');
+  assert.deepEqual(result.issues.map(i => [i.code, i.line]), [['BAD_TIMING', 5]]);
+  assert.equal(result.cues[0].text, '42');
+});
+
+test('escaped WebVTT arrows and literal SRT arrows stay in the cue', () => {
+  const vtt = 'WEBVTT\n\n00:00.000 --> 00:02.000\nA --&gt; B\nA → B';
+  assert.equal(clean(vtt).cues[0].text, 'A --&gt; B\nA → B');
+  assert.equal(clean(one('A --> B')).cues[0].text, 'A --> B');
+});
+
 test('WebVTT ignores NOTE, STYLE and REGION blocks without shifting cue locations', () => {
   const vtt = [
     'WEBVTT', '',

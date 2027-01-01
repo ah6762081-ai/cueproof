@@ -39,7 +39,9 @@ function timing(line, vtt) {
 }
 
 // A second timing-like line in the same block usually means a missing blank line.
-function resemblesTiming(line) {
+function resemblesTiming(line, vtt = false) {
+  // WebVTT reserves the raw arrow even if the timestamp before it is malformed.
+  if (vtt && line.includes('-->')) return true;
   if (!/^\d+:\d+[:.,]/.test(line)) return false;
   if (line.includes('->') || line.includes('→')) return true;
   // Without an arrow, look for a third time component on either side.
@@ -214,9 +216,12 @@ export function lint(text, {
     while (at < end) {
       const times = timing(clean[at], vtt);
       let next = at + 1;
-      while (next < end && !resemblesTiming(clean[next])) next++;
+      while (next < end && !resemblesTiming(clean[next], vtt)) next++;
       let stop = next;
-      if (next < end && stop > at + 1 && /^\d+$/.test(clean[stop - 1])) stop--;
+      if (next < end && stop > at + 1 && /^\d+$/.test(clean[stop - 1])) {
+        // Only infer a numeric WebVTT ID before a valid timing, or we may lose dialogue.
+        if (!vtt || timing(clean[next], true)) stop--;
+      }
       if (!times) {
         report('BAD_TIMING', at + 1, null, 'Missing or malformed cue timing.', '字幕时间码缺失或格式有误。');
       } else {
